@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { map, catchError, tap } from 'rxjs/operators';
+import { ApiService } from './api.service';
+import { environment } from '../../environments/environment';
 import {
   DataCenter,
   DataCenterType,
@@ -33,8 +35,21 @@ export class DataCenterService {
   public dataCenters$ = this.dataCentersSubject.asObservable();
   public usuarios$ = this.usuariosSubject.asObservable();
 
-  constructor() {
+  private operationMode: 'api' | 'local' = 'local';
+
+  constructor(private apiService: ApiService) {
     this.initializeData();
+  }
+
+  setOperationMode(mode: 'api' | 'local'): void {
+    this.operationMode = mode;
+    if (environment.enableLogs) {
+      console.log(`📍 Modo de operación cambiado a: ${mode}`);
+    }
+  }
+
+  getOperationMode(): 'api' | 'local' {
+    return this.operationMode;
   }
 
   private initializeData(): void {
@@ -262,11 +277,37 @@ export class DataCenterService {
   }
 
   updateRegistro(id: string, cambios: Partial<RegistroIngreso>): Observable<RegistroIngreso> {
+    if (this.operationMode === 'api') {
+      return this.apiService.put<RegistroIngreso>(`/ingresos/${id}`, cambios).pipe(
+        tap(registroActualizado => {
+          const registrosActuales = this.registrosSubject.value;
+          const index = registrosActuales.findIndex(r => r.id === id);
+          if (index !== -1) {
+            registrosActuales[index] = registroActualizado;
+            this.registrosSubject.next([...registrosActuales]);
+          }
+          if (environment.enableLogs) {
+            console.log('✅ Registro actualizado en API:', registroActualizado);
+          }
+        }),
+        catchError(error => {
+          if (environment.enableLogs) {
+            console.error('❌ Error actualizando registro, usando localStorage:', error);
+          }
+          return this.updateRegistroLocal(id, cambios);
+        })
+      );
+    } else {
+      return this.updateRegistroLocal(id, cambios);
+    }
+  }
+
+  private updateRegistroLocal(id: string, cambios: Partial<RegistroIngreso>): Observable<RegistroIngreso> {
     const registrosActuales = this.registrosSubject.value;
     const index = registrosActuales.findIndex(r => r.id === id);
     
     if (index === -1) {
-      throw new Error('Registro no encontrado');
+      return throwError(() => ({ message: 'Registro no encontrado' }));
     }
 
     const registroActualizado = {
@@ -283,11 +324,35 @@ export class DataCenterService {
   }
 
   deleteRegistro(id: string): Observable<boolean> {
+    if (this.operationMode === 'api') {
+      return this.apiService.delete<void>(`/ingresos/${id}`).pipe(
+        map(() => {
+          const registrosActuales = this.registrosSubject.value;
+          const nuevosRegistros = registrosActuales.filter(r => r.id !== id);
+          this.registrosSubject.next(nuevosRegistros);
+          if (environment.enableLogs) {
+            console.log('✅ Registro eliminado en API:', id);
+          }
+          return true;
+        }),
+        catchError(error => {
+          if (environment.enableLogs) {
+            console.error('❌ Error eliminando registro, usando localStorage:', error);
+          }
+          return this.deleteRegistroLocal(id);
+        })
+      );
+    } else {
+      return this.deleteRegistroLocal(id);
+    }
+  }
+
+  private deleteRegistroLocal(id: string): Observable<boolean> {
     const registrosActuales = this.registrosSubject.value;
     const nuevosRegistros = registrosActuales.filter(r => r.id !== id);
     
     if (nuevosRegistros.length === registrosActuales.length) {
-      return of(false); // No se encontró el registro
+      return of(false);
     }
 
     this.registrosSubject.next(nuevosRegistros);
@@ -425,13 +490,58 @@ export class DataCenterService {
 
   // Método para registrar nuevo ingreso
   registrarIngreso(ingreso: RegistroIngreso): Observable<RegistroIngreso> {
+    if (this.operationMode === 'api') {
+      return this.apiService.post<RegistroIngreso>('/ingresos', ingreso).pipe(
+        tap(nuevoIngreso => {
+          const registros = this.registrosSubject.value;
+          this.registrosSubject.next([...registros, nuevoIngreso]);
+          if (environment.enableLogs) {
+            console.log('✅ Ingreso registrado en API:', nuevoIngreso);
+          }
+        }),
+        catchError(error => {
+          if (environment.enableLogs) {
+            console.error('❌ Error registrando ingreso, usando localStorage:', error);
+          }
+          return this.registrarIngresoLocal(ingreso);
+        })
+      );
+    } else {
+      return this.registrarIngresoLocal(ingreso);
+    }
+  }
+
+  // Método para enviar datos directamente en formato MySQL (tabla ingresoap)
+  registrarIngresoAPI(registroMySQL: any): Observable<any> {
+    if (this.operationMode === 'api') {
+      return this.apiService.post<any>('/ingresos', registroMySQL).pipe(
+        tap(response => {
+          if (environment.enableLogs) {
+            console.log('✅ Registro guardado en MySQL (ingresoap):', response);
+          }
+        }),
+        catchError(error => {
+          if (environment.enableLogs) {
+            console.error('❌ Error al guardar en MySQL:', error);
+          }
+          return throwError(() => error);
+        })
+      );
+    } else {
+      // En modo local, guardar en localStorage
+      if (environment.enableLogs) {
+        console.log('⚠️ Modo local: Guardando en localStorage en lugar de MySQL');
+      }
+      localStorage.setItem('temp_registro_mysql', JSON.stringify(registroMySQL));
+      return of(registroMySQL);
+    }
+  }
+
+  private registrarIngresoLocal(ingreso: RegistroIngreso): Observable<RegistroIngreso> {
     const registros = this.registrosSubject.value;
-    
-    // Agregar a la lista
     const nuevosRegistros = [...registros, ingreso];
     this.registrosSubject.next(nuevosRegistros);
     this.saveRegistros();
-
     return of(ingreso);
   }
 

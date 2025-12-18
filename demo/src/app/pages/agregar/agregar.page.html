@@ -13,169 +13,214 @@
       <ion-card-header>
         <ion-card-title>
           <ion-icon name="person-add" class="title-icon"></ion-icon>
-          Nuevo Ingreso de Técnico
+          Nuevo Ingreso de Técnico - DATA CENTER
         </ion-card-title>
         <ion-card-subtitle>
-          Complete la información del técnico que ingresará al Data Center
+          Complete toda la información requerida (coincide con tabla MySQL ingresoap)
         </ion-card-subtitle>
       </ion-card-header>
       
       <ion-card-content>
         <form [formGroup]="ingresoForm" (ngSubmit)="onSubmit()">
-          <!-- Nombre y Apellido -->
-          <ion-item fill="outline" class="form-item">
-            <ion-label position="floating">Nombre y Apellido del Técnico *</ion-label>
-            <ion-input 
-              formControlName="nombreCompleto" 
-              placeholder="Ej: Juan Pérez González"
-              clearInput="true">
-            </ion-input>
-            <ion-icon name="person" slot="start" class="form-icon"></ion-icon>
-          </ion-item>
           
-          <div class="error-message" *ngIf="ingresoForm.get('nombreCompleto')?.touched && ingresoForm.get('nombreCompleto')?.errors?.['required']">
-            El nombre completo es requerido
-          </div>
-
-          <!-- RUT -->
-          <ion-item fill="outline" class="form-item">
-            <ion-label position="floating">RUT del Técnico *</ion-label>
-            <ion-input 
-              formControlName="rut" 
-              placeholder="Ej: 12.345.678-9"
-              clearInput="true">
-            </ion-input>
-            <ion-icon name="card" slot="start" class="form-icon"></ion-icon>
-          </ion-item>
+          <!-- SECCIÓN 1: INFORMACIÓN DE CONTROL -->
+          <ion-card class="section-card">
+            <ion-card-header>
+              <ion-card-subtitle>📋 Control de Registro</ion-card-subtitle>
+            </ion-card-header>
+            <ion-card-content>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Turno *</ion-label>
+                <ion-select formControlName="turno" interface="popover">
+                  <ion-select-option *ngFor="let t of turnos" [value]="t">{{ t }}</ion-select-option>
+                </ion-select>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Usuario que Registra *</ion-label>
+                <ion-input formControlName="nombreUsuario" readonly></ion-input>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Fecha de Inicio *</ion-label>
+                <ion-input type="date" formControlName="fechaInicio"></ion-input>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Hora de Inicio *</ion-label>
+                <ion-input type="time" formControlName="horaInicio"></ion-input>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Fecha de Término (Opcional)</ion-label>
+                <ion-input type="date" formControlName="fechaTermino"></ion-input>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Hora de Término (Opcional)</ion-label>
+                <ion-input type="time" formControlName="horaTermino"></ion-input>
+              </ion-item>
+              
+            </ion-card-content>
+          </ion-card>
           
-          <div class="error-message" *ngIf="ingresoForm.get('rut')?.touched && ingresoForm.get('rut')?.errors">
-            <span *ngIf="ingresoForm.get('rut')?.errors?.['required']">El RUT es requerido</span>
-            <span *ngIf="ingresoForm.get('rut')?.errors?.['rutInvalido']">Formato de RUT inválido</span>
-          </div>
-
-          <!-- Empresa -->
-          <ion-item fill="outline" class="form-item">
-            <ion-label position="floating">Empresa *</ion-label>
-            <ion-input 
-              formControlName="empresa" 
-              placeholder="Ej: Tecnologías ABC Ltda."
-              clearInput="true">
-            </ion-input>
-            <ion-icon name="business" slot="start" class="form-icon"></ion-icon>
-          </ion-item>
+          <!-- SECCIÓN 2: DATOS DEL TÉCNICO -->
+          <ion-card class="section-card">
+            <ion-card-header>
+              <ion-card-subtitle>👤 Información del Técnico</ion-card-subtitle>
+            </ion-card-header>
+            <ion-card-content>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Nombre del Técnico *</ion-label>
+                <ion-input formControlName="nombreTecnico" placeholder="Ej: Juan Pérez González" clearInput></ion-input>
+                <ion-icon name="person" slot="start" class="form-icon"></ion-icon>
+              </ion-item>
+              <div class="error-message" *ngIf="ingresoForm.get('nombreTecnico')?.touched && ingresoForm.get('nombreTecnico')?.errors?.['required']">
+                El nombre es requerido
+              </div>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">RUT del Técnico *</ion-label>
+                <ion-input formControlName="rutTecnico" placeholder="Ej: 12.345.678-9" clearInput></ion-input>
+                <ion-icon name="card" slot="start" class="form-icon"></ion-icon>
+              </ion-item>
+              <div class="error-message" *ngIf="ingresoForm.get('rutTecnico')?.touched && ingresoForm.get('rutTecnico')?.errors">
+                <span *ngIf="ingresoForm.get('rutTecnico')?.errors?.['required']">El RUT es requerido</span>
+                <span *ngIf="ingresoForm.get('rutTecnico')?.errors?.['rutInvalido']">Formato de RUT inválido</span>
+              </div>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Empresa Demandante *</ion-label>
+                <ion-input formControlName="empresaDemandante" placeholder="Empresa que solicita el servicio" clearInput></ion-input>
+                <ion-icon name="business" slot="start" class="form-icon"></ion-icon>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Empresa Contratista *</ion-label>
+                <ion-input formControlName="empresaContratista" placeholder="Empresa del técnico" clearInput></ion-input>
+                <ion-icon name="business" slot="start" class="form-icon"></ion-icon>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Cargo del Técnico *</ion-label>
+                <ion-input formControlName="cargoTecnico" placeholder="Ej: Técnico de Soporte" clearInput></ion-input>
+              </ion-item>
+              
+            </ion-card-content>
+          </ion-card>
           
-          <div class="error-message" *ngIf="ingresoForm.get('empresa')?.touched && ingresoForm.get('empresa')?.errors?.['required']">
-            La empresa es requerida
-          </div>
-
-          <!-- Actividad a Realizar -->
-          <ion-item fill="outline" class="form-item">
-            <ion-label position="floating">Actividad a Realizar *</ion-label>
-            <ion-textarea 
-              formControlName="actividad"
-              placeholder="Describe la actividad técnica a realizar"
-              rows="3"
-              auto-grow="true">
-            </ion-textarea>
-            <ion-icon name="construct" slot="start" class="form-icon"></ion-icon>
-          </ion-item>
+          <!-- SECCIÓN 3: UBICACIÓN -->
+          <ion-card class="section-card">
+            <ion-card-header>
+              <ion-card-subtitle>📍 Ubicación de Ingreso</ion-card-subtitle>
+            </ion-card-header>
+            <ion-card-content>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Sitio de Ingreso *</ion-label>
+                <ion-select formControlName="sitioIngreso" interface="popover">
+                  <ion-select-option *ngFor="let sitio of sitiosIngreso" [value]="sitio">{{ sitio }}</ion-select-option>
+                </ion-select>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Sala Remedy *</ion-label>
+                <ion-select formControlName="salaRemedy" interface="popover">
+                  <ion-select-option *ngFor="let sala of salasRemedy" [value]="sala">{{ sala }}</ion-select-option>
+                </ion-select>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Sala donde Ingresa *</ion-label>
+                <ion-select formControlName="salaIngresa" interface="popover" multiple>
+                  <ion-select-option *ngFor="let sala of salasEspecificas" [value]="sala">{{ sala }}</ion-select-option>
+                </ion-select>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Rack (Opcional)</ion-label>
+                <ion-input formControlName="rackIngresa" placeholder="Ej: RACK-A01" clearInput></ion-input>
+              </ion-item>
+              
+            </ion-card-content>
+          </ion-card>
           
-          <div class="error-message" *ngIf="ingresoForm.get('actividad')?.touched && ingresoForm.get('actividad')?.errors?.['required']">
-            La descripción de la actividad es requerida
-          </div>
-
-          <!-- Sala de Ingreso -->
-          <ion-item fill="outline" class="form-item">
-            <ion-label position="floating">Sala de Ingreso *</ion-label>
-            <ion-select 
-              formControlName="sala" 
-              placeholder="Seleccione la sala técnica"
-              interface="popover">
-              <ion-select-option *ngFor="let sala of salasDisponibles" [value]="sala">
-                {{ sala }}
-              </ion-select-option>
-            </ion-select>
-            <ion-icon name="layers" slot="start" class="form-icon"></ion-icon>
-          </ion-item>
+          <!-- SECCIÓN 4: TICKET Y AUTORIZACIÓN -->
+          <ion-card class="section-card">
+            <ion-card-header>
+              <ion-card-subtitle>🎫 Ticket y Autorización</ion-card-subtitle>
+            </ion-card-header>
+            <ion-card-content>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Tipo de Ticket *</ion-label>
+                <ion-select formControlName="tipoTicket" interface="popover">
+                  <ion-select-option *ngFor="let tipo of tiposTicket" [value]="tipo">{{ tipo }}</ion-select-option>
+                </ion-select>
+                <ion-icon name="clipboard" slot="start" class="form-icon"></ion-icon>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Número de Ticket *</ion-label>
+                <ion-input formControlName="numeroTicket" placeholder="Ej: CRQ000123456" clearInput></ion-input>
+                <ion-icon name="document-text" slot="start" class="form-icon"></ion-icon>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Aprobador *</ion-label>
+                <ion-select formControlName="aprobador" interface="popover">
+                  <ion-select-option *ngFor="let aprobador of aprobadores" [value]="aprobador">{{ aprobador }}</ion-select-option>
+                </ion-select>
+                <ion-icon name="shield-checkmark" slot="start" class="form-icon"></ion-icon>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Escolta *</ion-label>
+                <ion-select formControlName="escolta" interface="popover">
+                  <ion-select-option *ngFor="let esc of escoltas" [value]="esc">{{ esc }}</ion-select-option>
+                </ion-select>
+              </ion-item>
+              
+            </ion-card-content>
+          </ion-card>
           
-          <div class="error-message" *ngIf="ingresoForm.get('sala')?.touched && ingresoForm.get('sala')?.errors?.['required']">
-            La sala de ingreso es requerida
-          </div>
-
-          <!-- Número de Ticket -->
-          <ion-item fill="outline" class="form-item">
-            <ion-label position="floating">Número de Ticket *</ion-label>
-            <ion-input 
-              formControlName="numeroTicket" 
-              placeholder="Ej: CRQ000123456"
-              clearInput="true">
-            </ion-input>
-            <ion-icon name="document-text" slot="start" class="form-icon"></ion-icon>
-          </ion-item>
-          
-          <div class="error-message" *ngIf="ingresoForm.get('numeroTicket')?.touched && ingresoForm.get('numeroTicket')?.errors?.['required']">
-            El número de ticket es requerido
-          </div>
-
-          <!-- Tipo de Ticket -->
-          <ion-item fill="outline" class="form-item">
-            <ion-label position="floating">Tipo de Ticket *</ion-label>
-            <ion-select 
-              formControlName="tipoTicket" 
-              placeholder="Seleccione el tipo de ticket"
-              interface="popover">
-              <ion-select-option *ngFor="let tipo of tiposTicket" [value]="tipo.value">
-                {{ tipo.label }}
-              </ion-select-option>
-            </ion-select>
-            <ion-icon name="clipboard" slot="start" class="form-icon"></ion-icon>
-          </ion-item>
-          
-          <div class="error-message" *ngIf="ingresoForm.get('tipoTicket')?.touched && ingresoForm.get('tipoTicket')?.errors?.['required']">
-            El tipo de ticket es requerido
-          </div>
-
-          <!-- Responsable -->
-          <ion-item fill="outline" class="form-item">
-            <ion-label position="floating">Responsable *</ion-label>
-            <ion-input 
-              formControlName="responsable" 
-              placeholder="Nombre del responsable del trabajo"
-              clearInput="true">
-            </ion-input>
-            <ion-icon name="person-circle" slot="start" class="form-icon"></ion-icon>
-          </ion-item>
-          
-          <div class="error-message" *ngIf="ingresoForm.get('responsable')?.touched && ingresoForm.get('responsable')?.errors?.['required']">
-            El responsable es requerido
-          </div>
-
-          <!-- Autorizador -->
-          <ion-item fill="outline" class="form-item">
-            <ion-label position="floating">Autorizador *</ion-label>
-            <ion-input 
-              formControlName="autorizador" 
-              placeholder="Nombre de quien autoriza el ingreso"
-              clearInput="true">
-            </ion-input>
-            <ion-icon name="shield-checkmark" slot="start" class="form-icon"></ion-icon>
-          </ion-item>
-          
-          <div class="error-message" *ngIf="ingresoForm.get('autorizador')?.touched && ingresoForm.get('autorizador')?.errors?.['required']">
-            El autorizador es requerido
-          </div>
-
-          <!-- Observaciones -->
-          <ion-item fill="outline" class="form-item">
-            <ion-label position="floating">Observaciones (Opcional)</ion-label>
-            <ion-textarea 
-              formControlName="observaciones"
-              placeholder="Comentarios adicionales sobre el ingreso"
-              rows="3"
-              auto-grow="true">
-            </ion-textarea>
-            <ion-icon name="chatbubble-ellipses" slot="start" class="form-icon"></ion-icon>
-          </ion-item>
+          <!-- SECCIÓN 5: ACTIVIDAD -->
+          <ion-card class="section-card">
+            <ion-card-header>
+              <ion-card-subtitle>🔧 Detalles de la Actividad</ion-card-subtitle>
+            </ion-card-header>
+            <ion-card-content>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Motivo de Ingreso *</ion-label>
+                <ion-select formControlName="motivoIngreso" interface="popover">
+                  <ion-select-option *ngFor="let motivo of motivosIngreso" [value]="motivo">{{ motivo }}</ion-select-option>
+                </ion-select>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Guía de Despacho (Opcional)</ion-label>
+                <ion-input formControlName="guiaDespacho" placeholder="Ej: GD-123456" clearInput></ion-input>
+              </ion-item>
+              
+              <ion-item fill="outline" class="form-item">
+                <ion-label position="floating">Actividad Remedy *</ion-label>
+                <ion-textarea 
+                  formControlName="actividadRemedy"
+                  placeholder="Describe detalladamente la actividad a realizar"
+                  rows="4"
+                  auto-grow="true">
+                </ion-textarea>
+                <ion-icon name="construct" slot="start" class="form-icon"></ion-icon>
+              </ion-item>
+              <div class="error-message" *ngIf="ingresoForm.get('actividadRemedy')?.touched && ingresoForm.get('actividadRemedy')?.errors?.['required']">
+                La descripción de la actividad es requerida
+              </div>
+              
+            </ion-card-content>
+          </ion-card>
 
           <!-- Botones -->
           <div class="button-group">
@@ -193,8 +238,8 @@
               [disabled]="ingresoForm.invalid || isLoading"
               class="submit-button">
               <ion-spinner name="crescent" *ngIf="isLoading"></ion-spinner>
-              <ion-icon name="person-add" slot="start" *ngIf="!isLoading"></ion-icon>
-              <span *ngIf="!isLoading">Registrar Ingreso</span>
+              <ion-icon name="save" slot="start" *ngIf="!isLoading"></ion-icon>
+              <span *ngIf="!isLoading">Guardar en MySQL</span>
             </ion-button>
           </div>
         </form>

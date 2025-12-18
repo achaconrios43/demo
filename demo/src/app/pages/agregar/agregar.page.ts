@@ -23,6 +23,7 @@ import {
   IonBackButton, 
   IonIcon, 
   IonSpinner,
+  IonText,
   ToastController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -39,8 +40,12 @@ import {
   shieldCheckmark, 
   chatbubbleEllipses, 
   close, 
-  save 
+  save,
+  cameraOutline,
+  locationOutline
 } from 'ionicons/icons';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { Geolocation } from '@capacitor/geolocation';
 import { DataCenterService } from '../../services/datacenter.service';
 import { 
   TipoTicket, 
@@ -49,19 +54,43 @@ import {
   DataCenter,
   Tecnico
 } from '../../interfaces/datacenter.interface';
+import { environment } from '../../../environments/environment';
 
-// Interfaz temporal para el formulario
+// Interfaz que coincide con la tabla ingresoap en MySQL
 interface FormularioIngresoTecnico {
-  nombreCompleto: string;
-  rut: string;
-  empresa: string;
-  actividad: string;
-  sala: string;
+  // Campos básicos de control
+  turno: string; // AM / PM
+  nombreUsuario: string; // Usuario que registra
+  fechaInicio: string; // DATE
+  horaInicio: string; // TIME
+  fechaTermino?: string;
+  horaTermino?: string;
+  
+  // Datos del técnico
+  nombreTecnico: string;
+  rutTecnico: string;
+  empresaDemandante: string;
+  empresaContratista: string;
+  cargoTecnico: string;
+  
+  // Ubicación
+  sitioIngreso: string; // DC San Martin, DC Apoquindo, etc.
+  salaRemedy: string; // Salas de RED, Salas TI, Salas TI & RED
+  salaIngresa: string; // Salas específicas (pueden ser múltiples)
+  rackIngresa?: string;
+  
+  // Ticket
+  tipoTicket: string; // CRQ / INC / Visita Inspectiva / Ronda Rutinaria
   numeroTicket: string;
-  tipoTicket: TipoTicket;
-  responsable: string;
-  autorizador: string;
-  observaciones: string;
+  
+  // Autorización
+  aprobador: string; // Paulo Hernandez / Arturo Chacón / etc.
+  escolta: string; // Operador de Turno / Guardia / Personal de Facilities
+  
+  // Actividad
+  motivoIngreso: string; // Inspectiva / Actividad Rutinaria / etc.
+  guiaDespacho?: string;
+  actividadRemedy: string;
 }
 
 // Validador personalizado para RUT chileno
@@ -120,6 +149,7 @@ function rutValidator(control: any) {
     IonBackButton, 
     IonIcon, 
     IonSpinner,
+    IonText,
     CommonModule, 
     ReactiveFormsModule
   ]
@@ -127,21 +157,72 @@ function rutValidator(control: any) {
 export class AgregarPage implements OnInit {
   ingresoForm: FormGroup;
   isLoading = false;
+  fotoTecnico: string | undefined;
+  coordenadasGPS: { latitud: number; longitud: number; accuracy: number; timestamp: number } | undefined;
+  capturandoFoto = false;
+  obteniendoUbicacion = false;
 
-  // Datos para los selectores
-  salasDisponibles = [
+  // Datos para los selectores (valores exactos de MySQL)
+  turnos = ['AM', 'PM'];
+  
+  sitiosIngreso = [
+    'DC San Martin',
+    'DC Apoquindo',
+    'MC La Florida',
+    'MC Providencia',
+    'MC Pedro de Valdivia',
+    'MC Manuel Montt',
+    'MC Independencia',
+    'MC Chiloé'
+  ];
+  
+  salasRemedy = [
+    'Salas de RED',
+    'Salas TI',
+    'Salas TI & RED'
+  ];
+  
+  salasEspecificas = [
     'Conmutación',
-    'Mainframe', 
+    'Mainframe',
     'CPD2',
     'CPD1',
     'CrossConnect',
-    'GSM'
+    'GSM',
+    'Otras'
   ];
-
+  
   tiposTicket = [
-    { value: TipoTicket.CRQ, label: 'CRQ - Change Request' },
-    { value: TipoTicket.INC, label: 'INC - Incident' },
-    { value: TipoTicket.VISITA_INSPECTIVA, label: 'Visita Técnica' }
+    'CRQ',
+    'INC',
+    'Visita Inspectiva',
+    'Ronda Rutinaria'
+  ];
+  
+  aprobadores = [
+    'Paulo Hernandez',
+    'Arturo Chacón',
+    'Marcelo Robles',
+    'Facilities',
+    'Rodrigo Aguilera',
+    'Operador Turno',
+    'No Autorizado'
+  ];
+  
+  escoltas = [
+    'Operador de Turno',
+    'Guardia',
+    'Personal de Facilities'
+  ];
+  
+  motivosIngreso = [
+    'Inspectiva',
+    'Actividad Rutinaria',
+    'Instalación',
+    'Mediciones',
+    'Sin ticket',
+    'ticket de Empresa',
+    'ticket de Otro Sitio'
   ];
 
   constructor(
@@ -163,20 +244,51 @@ export class AgregarPage implements OnInit {
       shieldCheckmark, 
       chatbubbleEllipses, 
       close, 
-      save 
+      save,
+      cameraOutline,
+      locationOutline
     });
 
+    // Obtener valores por defecto
+    const usuarioActual = localStorage.getItem('datacenter_username') || 'Usuario';
+    const fechaActual = new Date().toISOString().split('T')[0];
+    const horaActual = new Date().toTimeString().split(' ')[0].substring(0, 5);
+    const turnoActual = new Date().getHours() < 14 ? 'AM' : 'PM';
+    
     this.ingresoForm = this.formBuilder.group({
-      nombreCompleto: ['', [Validators.required, Validators.minLength(3)]],
-      rut: ['', [Validators.required, rutValidator]],
-      empresa: ['', [Validators.required]],
-      actividad: ['', [Validators.required]],
-      sala: ['', [Validators.required]],
-      numeroTicket: ['', [Validators.required]],
+      // Campos de control
+      turno: [turnoActual, [Validators.required]],
+      nombreUsuario: [usuarioActual, [Validators.required]],
+      fechaInicio: [fechaActual, [Validators.required]],
+      horaInicio: [horaActual, [Validators.required]],
+      fechaTermino: [''],
+      horaTermino: [''],
+      
+      // Datos del técnico
+      nombreTecnico: ['', [Validators.required, Validators.minLength(3)]],
+      rutTecnico: ['', [Validators.required, rutValidator]],
+      empresaDemandante: ['', [Validators.required]],
+      empresaContratista: ['', [Validators.required]],
+      cargoTecnico: ['', [Validators.required]],
+      
+      // Ubicación
+      sitioIngreso: ['', [Validators.required]],
+      salaRemedy: ['', [Validators.required]],
+      salaIngresa: ['', [Validators.required]],
+      rackIngresa: [''],
+      
+      // Ticket
       tipoTicket: ['', [Validators.required]],
-      responsable: ['', [Validators.required]],
-      autorizador: ['', [Validators.required]],
-      observaciones: ['']
+      numeroTicket: ['', [Validators.required]],
+      
+      // Autorización
+      aprobador: ['', [Validators.required]],
+      escolta: ['', [Validators.required]],
+      
+      // Actividad
+      motivoIngreso: ['', [Validators.required]],
+      guiaDespacho: [''],
+      actividadRemedy: ['', [Validators.required]]
     });
   }
 
@@ -195,70 +307,74 @@ export class AgregarPage implements OnInit {
       try {
         const formData = this.ingresoForm.value as FormularioIngresoTecnico;
         
-        // Obtener data centers para encontrar el primero disponible
-        this.dataCenterService.getDataCenters().subscribe(dataCenters => {
-          if (dataCenters.length > 0) {
-            const dataCenter = dataCenters[0]; // Por ahora usar el primer data center
-            const sala = dataCenter.salas.find(s => s.nombre === formData.sala);
+        // Crear el objeto que coincide con la tabla ingresoap de MySQL
+        const registroAPI = {
+          turno: formData.turno,
+          nombre_usuario: formData.nombreUsuario,
+          fecha_inicio: formData.fechaInicio,
+          hora_inicio: formData.horaInicio,
+          fecha_termino: formData.fechaTermino || null,
+          hora_termino: formData.horaTermino || null,
+          nombre_tecnico: formData.nombreTecnico,
+          rut_tecnico: formData.rutTecnico,
+          empresa_demandante: formData.empresaDemandante,
+          empresa_contratista: formData.empresaContratista,
+          cargo_tecnico: formData.cargoTecnico,
+          sitio_ingreso: formData.sitioIngreso,
+          sala_remedy: formData.salaRemedy,
+          tipo_ticket: formData.tipoTicket,
+          numero_ticket: formData.numeroTicket,
+          aprobador: formData.aprobador,
+          escolta: formData.escolta,
+          motivo_ingreso: formData.motivoIngreso,
+          guia_despacho: formData.guiaDespacho || null,
+          sala_ingresa: formData.salaIngresa,
+          rack_ingresa: formData.rackIngresa || null,
+          actividad_remedy: formData.actividadRemedy,
+          activo: true,
+          // ✅ INTEGRACIÓN DE PERIFÉRICOS
+          foto_tecnico: this.fotoTecnico || null,
+          coordenadas_gps: this.coordenadasGPS ? JSON.stringify(this.coordenadasGPS) : null
+        };
+
+        // Guardar usando el servicio (que enviará al endpoint /api/ingresos)
+        this.dataCenterService.registrarIngresoAPI(registroAPI).subscribe({
+          next: async () => {
+            const toast = await this.toastController.create({
+              message: '✅ Ingreso registrado exitosamente en MySQL',
+              duration: 2000,
+              color: 'success',
+              position: 'top'
+            });
+            toast.present();
+            this.ingresoForm.reset();
+            this.router.navigate(['/listar']);
+          },
+          error: async (error) => {
+            console.error('❌ Error completo:', error);
+            console.error('❌ Status:', error.status);
+            console.error('❌ Mensaje:', error.message);
+            console.error('❌ Response:', error.error);
             
-            if (sala) {
-              // Crear técnico
-              const tecnico: Tecnico = {
-                id: Date.now().toString(),
-                nombre: formData.nombreCompleto.split(' ')[0],
-                apellido: formData.nombreCompleto.split(' ').slice(1).join(' '),
-                rut: formData.rut,
-                empresa: formData.empresa,
-                telefono: '',
-                email: '',
-                certificaciones: [],
-                activo: true,
-                fechaRegistro: new Date()
-              };
-
-              // Crear registro de ingreso
-              const nuevoIngreso: RegistroIngreso = {
-                id: Date.now().toString(),
-                tecnico: tecnico,
-                dataCenter: dataCenter,
-                sala: sala,
-                tipoTicket: formData.tipoTicket,
-                numeroTicket: formData.numeroTicket,
-                responsableActividad: formData.responsable,
-                autorizadorIngreso: formData.autorizador,
-                fechaIngreso: new Date(), // Fecha y hora automática al momento de crear el registro
-                horaIngreso: new Date().toLocaleTimeString('es-CL'), // Hora automática actual
-                proposito: formData.actividad,
-                observaciones: formData.observaciones,
-                estado: EstadoIngreso.PENDIENTE,
-                creadoPor: 'usuario_actual', // En producción sería del usuario logueado
-                fechaCreacion: new Date()
-              };
-
-              // Guardar usando el servicio
-              this.dataCenterService.registrarIngreso(nuevoIngreso).subscribe({
-                next: async () => {
-                  const toast = await this.toastController.create({
-                    message: 'Ingreso registrado exitosamente',
-                    duration: 2000,
-                    color: 'success',
-                    position: 'top'
-                  });
-                  toast.present();
-                  this.router.navigate(['/listar']);
-                },
-                error: async (error) => {
-                  console.error('Error al registrar ingreso:', error);
-                  const toast = await this.toastController.create({
-                    message: 'Error al registrar el ingreso',
-                    duration: 3000,
-                    color: 'danger',
-                    position: 'top'
-                  });
-                  toast.present();
-                }
-              });
+            let mensaje = 'Error al registrar el ingreso';
+            
+            if (error.status === 401 || error.status === 403) {
+              mensaje = '🔒 El backend requiere autenticación. Debes hacer login primero.';
+            } else if (error.status === 404) {
+              mensaje = '❌ El endpoint /api/ingresos no existe en el backend';
+            } else if (error.status === 0) {
+              mensaje = '🌐 No se puede conectar con el servidor. Verifique que el backend esté corriendo.';
+            } else if (error.error && typeof error.error === 'string' && error.error.includes('<!DOCTYPE')) {
+              mensaje = '⚠️ El servidor devolvió HTML en lugar de JSON. Probablemente requiere login.';
             }
+            
+            const toast = await this.toastController.create({
+              message: mensaje,
+              duration: 5000,
+              color: 'danger',
+              position: 'top'
+            });
+            toast.present();
           }
         });
       } catch (error) {
@@ -291,5 +407,116 @@ export class AgregarPage implements OnInit {
 
   cancelar() {
     this.router.navigate(['/home']);
+  }
+
+  // Capturar foto del técnico
+  async capturarFoto() {
+    if (this.capturandoFoto) return;
+    
+    this.capturandoFoto = true;
+    
+    try {
+      const foto = await Camera.getPhoto({
+        quality: 90,
+        allowEditing: true,
+        resultType: CameraResultType.DataUrl,
+        source: CameraSource.Camera
+      });
+      
+      this.fotoTecnico = foto.dataUrl;
+      
+      if (environment.enableLogs) {
+        console.log('📸 Foto del técnico capturada');
+      }
+      
+      const toast = await this.toastController.create({
+        message: 'Foto capturada exitosamente',
+        duration: 2000,
+        color: 'success',
+        position: 'top'
+      });
+      toast.present();
+      
+    } catch (error: any) {
+      if (environment.enableLogs && error.message && !error.message.includes('cancel')) {
+        console.error('Error al capturar foto:', error);
+      }
+    } finally {
+      setTimeout(() => {
+        this.capturandoFoto = false;
+      }, 100);
+    }
+  }
+
+  // Obtener coordenadas GPS
+  async obtenerUbicacion() {
+    if (this.obteniendoUbicacion) return;
+    
+    this.obteniendoUbicacion = true;
+    
+    try {
+      // Solicitar permisos
+      try {
+        const permisos = await Geolocation.requestPermissions();
+        if (permisos.location !== 'granted') {
+          throw new Error('Permisos de ubicación denegados');
+        }
+      } catch (permError: any) {
+        if (!permError.message?.includes('Not implemented')) {
+          throw permError;
+        }
+      }
+
+      // Obtener posición
+      const posicion = await Geolocation.getCurrentPosition({
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0
+      });
+      
+      this.coordenadasGPS = {
+        latitud: posicion.coords.latitude,
+        longitud: posicion.coords.longitude,
+        accuracy: posicion.coords.accuracy,
+        timestamp: posicion.timestamp
+      };
+      
+      if (environment.enableLogs) {
+        console.log('📍 Ubicación GPS obtenida:', this.coordenadasGPS);
+      }
+      
+      const toast = await this.toastController.create({
+        message: 'Ubicación GPS obtenida exitosamente',
+        duration: 2000,
+        color: 'success',
+        position: 'top'
+      });
+      toast.present();
+      
+    } catch (error: any) {
+      if (environment.enableLogs) {
+        console.error('Error al obtener ubicación:', error);
+      }
+      
+      const toast = await this.toastController.create({
+        message: 'Error al obtener ubicación GPS',
+        duration: 3000,
+        color: 'danger',
+        position: 'top'
+      });
+      toast.present();
+    } finally {
+      this.obteniendoUbicacion = false;
+    }
+  }
+
+  // Eliminar foto capturada
+  eliminarFoto() {
+    this.fotoTecnico = undefined;
+  }
+
+  // Eliminar coordenadas GPS
+  eliminarUbicacion() {
+    this.coordenadasGPS = undefined;
   }
 }

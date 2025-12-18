@@ -6,6 +6,7 @@ import { IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonList, IonIte
 import { addIcons } from 'ionicons';
 import { locateOutline, mapOutline, refreshOutline, informationCircleOutline, homeOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
+import { environment } from '../../../environments/environment';
 
 // Estructura de datos para ubicación GPS
 interface GPSlocation {
@@ -53,7 +54,9 @@ export class TestgeoPage implements OnInit {
         if (!permError.message?.includes('Not implemented')) {
           throw permError;
         }
-        console.log('Plataforma web detectada');
+        if (environment.enableLogs) {
+          console.log('Plataforma web detectada');
+        }
       }
 
       // Obtener posición actual con alta precisión
@@ -70,7 +73,9 @@ export class TestgeoPage implements OnInit {
         timestamp: posicion.timestamp,
       };
       
-      console.log('Ubicación obtenida exitosamente:', this.ubicacion);
+      if (environment.enableLogs) {
+        console.log('Ubicación obtenida exitosamente:', this.ubicacion);
+      }
       
     } catch (error: any) {
       console.error('Error al obtener la ubicación:', error);
@@ -99,9 +104,13 @@ export class TestgeoPage implements OnInit {
     if (this.ubicacion) {
       const url = `https://www.google.com/maps?q=${this.ubicacion.latitud},${this.ubicacion.longitud}`;
       window.open(url, '_blank');
-      console.log('Abriendo ubicación en Google Maps:', url);
+      if (environment.enableLogs) {
+        console.log('Abriendo ubicación en Google Maps:', url);
+      }
     } else {
-      console.warn('No hay ubicación disponible para mostrar en el mapa');
+      if (environment.enableLogs) {
+        console.warn('No hay ubicación disponible para mostrar en el mapa');
+      }
       alert('Primero debe obtener su ubicación actual');
     }
   }
@@ -109,7 +118,9 @@ export class TestgeoPage implements OnInit {
   // Limpiar la ubicación actual
   limpiarUbicacion(): void {
     this.ubicacion = undefined;
-    console.log('Ubicación limpiada');
+    if (environment.enableLogs) {
+      console.log('Ubicación limpiada');
+    }
   }
 
   // Formatear las coordenadas para mostrar

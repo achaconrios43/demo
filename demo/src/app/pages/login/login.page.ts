@@ -34,6 +34,7 @@ import {
   businessOutline 
 } from 'ionicons/icons';
 import { DataCenterService } from '../../services/datacenter.service';
+import { ApiService } from '../../services/api.service';
 import { Usuario } from '../../interfaces/datacenter.interface';
 
 @Component({
@@ -73,7 +74,8 @@ export class LoginPage implements OnInit {
     private router: Router,
     private loadingController: LoadingController,
     private toastController: ToastController,
-    private dataCenterService: DataCenterService
+    private dataCenterService: DataCenterService,
+    private apiService: ApiService
   ) {
     addIcons({ 
       business, 
@@ -106,23 +108,26 @@ export class LoginPage implements OnInit {
       const { usuario, password } = this.loginForm.value;
 
       const loading = await this.loadingController.create({
-        message: 'Verificando credenciales...',
+        message: 'Verificando credenciales con backend...',
         spinner: 'crescent'
       });
       await loading.present();
 
-      this.dataCenterService.login(usuario, password).subscribe({
-        next: async (user: Usuario | null) => {
+      // ✅ INTENTAR AUTENTICACIÓN CON BACKEND SPRING BOOT
+      this.apiService.login(usuario, password).subscribe({
+        next: async (response: any) => {
           await loading.dismiss();
           this.isLoading = false;
 
-          if (user) {
-            // Guardar información de usuario
-            sessionStorage.setItem('datacenter_current_user', JSON.stringify(user));
+          if (response && response.token) {
+            // ✅ AUTENTICACIÓN EXITOSA CON BACKEND
+            this.apiService.saveToken(response.token);
+            this.apiService.saveCurrentUser(response.user || { username: usuario });
             localStorage.setItem('datacenter_logged_in', 'true');
+            localStorage.setItem('datacenter_username', usuario);
 
             const toast = await this.toastController.create({
-              message: `¡Bienvenido al Sistema de Control de Acceso Data Center, ${user.nombre}!`,
+              message: `✅ Bienvenido ${response.user?.nombre || usuario}! (Backend conectado)`,
               duration: 3000,
               color: 'success',
               position: 'top'
@@ -131,10 +136,10 @@ export class LoginPage implements OnInit {
 
             this.router.navigate(['/home']);
           } else {
-            this.errorMessage = 'Usuario o contraseña incorrectos';
+            this.errorMessage = 'Credenciales incorrectas';
             
             const toast = await this.toastController.create({
-              message: 'Credenciales incorrectas. Verifique usuario y contraseña.',
+              message: '❌ Usuario o contraseña incorrectos',
               duration: 3000,
               color: 'danger',
               position: 'top'
@@ -145,15 +150,61 @@ export class LoginPage implements OnInit {
         error: async (error) => {
           await loading.dismiss();
           this.isLoading = false;
-          console.error('Error en login:', error);
+          console.error('❌ Error en autenticación backend:', error);
           
-          const toast = await this.toastController.create({
-            message: 'Error al conectar con el servidor. Intente nuevamente.',
-            duration: 3000,
-            color: 'danger',
-            position: 'top'
-          });
-          await toast.present();
+          // ⚠️ MODO FALLBACK: Si el backend no responde, usar validación local
+          if (error.status === 0 || error.status === 404 || error.status === 401) {
+            console.log('⚠️ Backend no disponible o no configurado. Usando modo local.');
+            
+            // Intentar login local como fallback
+            this.dataCenterService.login(usuario, password).subscribe({
+              next: async (user: Usuario | null) => {
+                if (user) {
+                  sessionStorage.setItem('datacenter_current_user', JSON.stringify(user));
+                  localStorage.setItem('datacenter_logged_in', 'true');
+                  localStorage.setItem('datacenter_username', usuario);
+
+                  const toast = await this.toastController.create({
+                    message: `⚠️ Bienvenido ${user.nombre}! (Modo Local - Backend no disponible)`,
+                    duration: 4000,
+                    color: 'warning',
+                    position: 'top'
+                  });
+                  await toast.present();
+
+                  this.router.navigate(['/home']);
+                } else {
+                  this.errorMessage = 'Credenciales incorrectas';
+                  const toast = await this.toastController.create({
+                    message: '❌ Usuario o contraseña incorrectos',
+                    duration: 3000,
+                    color: 'danger',
+                    position: 'top'
+                  });
+                  await toast.present();
+                }
+              },
+              error: async (localError) => {
+                console.error('Error en login local:', localError);
+                const toast = await this.toastController.create({
+                  message: '❌ Error al iniciar sesión. Intente nuevamente.',
+                  duration: 3000,
+                  color: 'danger',
+                  position: 'top'
+                });
+                await toast.present();
+              }
+            });
+          } else {
+            // Otro tipo de error
+            const toast = await this.toastController.create({
+              message: `❌ Error: ${error.error?.message || 'No se pudo conectar con el servidor'}`,
+              duration: 4000,
+              color: 'danger',
+              position: 'top'
+            });
+            await toast.present();
+          }
         }
       });
     }

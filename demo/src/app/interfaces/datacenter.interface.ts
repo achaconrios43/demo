@@ -93,6 +93,13 @@ export interface RegistroIngreso {
   fechaCreacion: Date;
   fechaActualizacion?: Date;
   documentosAdjuntos?: string[];
+  fotoTecnico?: string; // Base64 de la foto del técnico
+  coordenadasGPS?: { // Coordenadas GPS del ingreso
+    latitud: number;
+    longitud: number;
+    accuracy: number;
+    timestamp: number;
+  };
 }
 
 export interface Usuario {

@@ -6,7 +6,8 @@ import { IonContent, IonHeader, IonTitle, IonToolbar, IonButton } from '@ionic/a
 import { addIcons } from 'ionicons';
 import { cameraOutline, imagesOutline, trashOutline, homeOutline, imageOutline } from 'ionicons/icons';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
-import { FotocamaraStorageService,Fotocamara } from '../../services/fotcamara-storage.services';  
+import { FotocamaraStorageService,Fotocamara } from '../../services/fotcamara-storage.services';
+import { environment } from '../../../environments/environment';
 
 // Componente para captura de fotos con cámara y galería
 @Component({
@@ -31,8 +32,10 @@ export class TestcamaraPage implements OnInit {
 
   async ngOnInit() {
     this.fotoscamara = await this.fotocamaraStorageService.obtenerFotocamara('usuario');
-    console.log('📂 Fotos cargadas al iniciar la página:', this.fotoscamara.length);
-    console.log('Fotos guardadas previamente:', this.fotoscamara);
+    if (environment.enableLogs) {
+      console.log('📂 Fotos cargadas al iniciar la página:', this.fotoscamara.length);
+      console.log('Fotos guardadas previamente:', this.fotoscamara);
+    }
   }
 
   // Capturar foto usando la cámara del dispositivo
@@ -63,9 +66,11 @@ export class TestcamaraPage implements OnInit {
         this.fotoscamara.push(nuevaFoto);
         await this.fotocamaraStorageService.guardarFotocamara('usuario', this.fotoscamara);
         
-        console.log('📸 Foto tomada y guardada:');
-        console.log('Total de fotos:', this.fotoscamara.length);
-        console.log('Todas las fotos guardadas:', this.fotoscamara);
+        if (environment.enableLogs) {
+          console.log('📸 Foto tomada y guardada:');
+          console.log('Total de fotos:', this.fotoscamara.length);
+          console.log('Todas las fotos guardadas:', this.fotoscamara);
+        }
       }
       
     } catch(error: any) {
@@ -108,9 +113,11 @@ export class TestcamaraPage implements OnInit {
         this.fotoscamara.push(nuevaFoto);
         await this.fotocamaraStorageService.guardarFotocamara('usuario', this.fotoscamara);
         
-        console.log('🖼️ Foto seleccionada de galería y guardada:');
-        console.log('Total de fotos:', this.fotoscamara.length);
-        console.log('Todas las fotos guardadas:', this.fotoscamara);
+        if (environment.enableLogs) {
+          console.log('🖼️ Foto seleccionada de galería y guardada:');
+          console.log('Total de fotos:', this.fotoscamara.length);
+          console.log('Todas las fotos guardadas:', this.fotoscamara);
+        }
       }
 
     } catch(error: any) {
@@ -128,7 +135,9 @@ export class TestcamaraPage implements OnInit {
   // Limpiar la foto actual
   limpiarFoto(): void {
     this.foto = undefined;
-    console.log('Foto limpiada');
+    if (environment.enableLogs) {
+      console.log('Foto limpiada');
+    }
   }
 
   // Eliminar una foto específica del array
@@ -138,9 +147,11 @@ export class TestcamaraPage implements OnInit {
       this.fotoscamara.splice(index, 1);
       await this.fotocamaraStorageService.guardarFotocamara('usuario', this.fotoscamara);
       
-      console.log('🗑️ Foto eliminada:', fotoEliminada.nombre);
-      console.log('Total de fotos restantes:', this.fotoscamara.length);
-      console.log('Fotos guardadas:', this.fotoscamara);
+      if (environment.enableLogs) {
+        console.log('🗑️ Foto eliminada:', fotoEliminada.nombre);
+        console.log('Total de fotos restantes:', this.fotoscamara.length);
+        console.log('Fotos guardadas:', this.fotoscamara);
+      }
     } catch (error) {
       console.error('Error al eliminar foto:', error);
     }
@@ -154,8 +165,10 @@ export class TestcamaraPage implements OnInit {
       this.foto = undefined;
       await this.fotocamaraStorageService.eliminarFotocamaras('usuario');
       
-      console.log(`🗑️ Todas las fotos eliminadas (${totalFotos} fotos)`);
-      console.log('Array de fotos:', this.fotoscamara);
+      if (environment.enableLogs) {
+        console.log(`🗑️ Todas las fotos eliminadas (${totalFotos} fotos)`);
+        console.log('Array de fotos:', this.fotoscamara);
+      }
     } catch (error) {
       console.error('Error al eliminar todas las fotos:', error);
     }
