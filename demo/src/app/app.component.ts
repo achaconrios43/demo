@@ -11,9 +11,9 @@ export class AppComponent {
   private dataCenterService = inject(DataCenterService);
 
   constructor() {
-    // 🔥 MODO API ACTIVADO - Los datos se guardarán en MySQL
+    // 🔥 MODO API ACTIVADO - Conectando con TiDB vía backend
     this.dataCenterService.setOperationMode('api');
-    console.log('✅ Modo API ACTIVADO - Datos se guardarán en MySQL/TiDB Cloud');
-    console.log('🌐 URL del backend:', 'https://few-laureen-webipss-1b5927a6.koyeb.app/api');
+    console.log('✅ Modo API ACTIVADO - Conectando con TiDB Cloud');
+    console.log('🌐 Backend:', 'https://few-laureen-webipss-1b5927a6.koyeb.app');
   }
 }
