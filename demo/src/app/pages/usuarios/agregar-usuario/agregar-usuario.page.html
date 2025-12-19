@@ -1,0 +1,174 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/usuarios/listar"></ion-back-button>
+    </ion-buttons>
+    <ion-title>
+      <ion-icon name="person-add-outline"></ion-icon>
+      Agregar Usuario
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding">
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>Nuevo Usuario</ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content>
+      <form [formGroup]="usuarioForm" (ngSubmit)="guardarUsuario()">
+        
+        <!-- RUT -->
+        <ion-item fill="outline" class="form-item">
+          <ion-label position="floating">RUT *</ion-label>
+          <ion-input
+            type="text"
+            formControlName="rut"
+            placeholder="12.345.678-9"
+            (ionInput)="onRutInput($event)"
+            maxlength="12">
+          </ion-input>
+        </ion-item>
+        <div class="error-message" 
+             *ngIf="usuarioForm.get('rut')?.touched && usuarioForm.get('rut')?.hasError('required')">
+          El RUT es requerido
+        </div>
+        <div class="error-message" 
+             *ngIf="usuarioForm.get('rut')?.touched && usuarioForm.get('rut')?.hasError('rutInvalido')">
+          RUT inválido
+        </div>
+
+        <!-- Nombre -->
+        <ion-item fill="outline" class="form-item">
+          <ion-label position="floating">Nombre *</ion-label>
+          <ion-input
+            type="text"
+            formControlName="nombre"
+            placeholder="Ingrese el nombre"
+            maxlength="100">
+          </ion-input>
+        </ion-item>
+        <div class="error-message" 
+             *ngIf="usuarioForm.get('nombre')?.touched && usuarioForm.get('nombre')?.invalid">
+          El nombre es requerido (mínimo 2 caracteres)
+        </div>
+
+        <!-- Apellido -->
+        <ion-item fill="outline" class="form-item">
+          <ion-label position="floating">Apellido *</ion-label>
+          <ion-input
+            type="text"
+            formControlName="apellido"
+            placeholder="Ingrese el apellido"
+            maxlength="100">
+          </ion-input>
+        </ion-item>
+        <div class="error-message" 
+             *ngIf="usuarioForm.get('apellido')?.touched && usuarioForm.get('apellido')?.invalid">
+          El apellido es requerido (mínimo 2 caracteres)
+        </div>
+
+        <!-- Email -->
+        <ion-item fill="outline" class="form-item">
+          <ion-label position="floating">Email *</ion-label>
+          <ion-input
+            type="email"
+            formControlName="email"
+            placeholder="usuario@ejemplo.com"
+            maxlength="150">
+          </ion-input>
+        </ion-item>
+        <div class="error-message" 
+             *ngIf="usuarioForm.get('email')?.touched && usuarioForm.get('email')?.hasError('required')">
+          El email es requerido
+        </div>
+        <div class="error-message" 
+             *ngIf="usuarioForm.get('email')?.touched && usuarioForm.get('email')?.hasError('email')">
+          Email inválido
+        </div>
+
+        <!-- Password -->
+        <ion-item fill="outline" class="form-item">
+          <ion-label position="floating">Contraseña *</ion-label>
+          <ion-input
+            [type]="showPassword ? 'text' : 'password'"
+            formControlName="password"
+            placeholder="Mínimo 6 caracteres">
+          </ion-input>
+          <ion-icon 
+            slot="end"
+            [name]="showPassword ? 'eye-off' : 'eye'"
+            (click)="togglePassword()"
+            class="password-toggle">
+          </ion-icon>
+        </ion-item>
+        <div class="error-message" 
+             *ngIf="usuarioForm.get('password')?.touched && usuarioForm.get('password')?.hasError('required')">
+          La contraseña es requerida
+        </div>
+        <div class="error-message" 
+             *ngIf="usuarioForm.get('password')?.touched && usuarioForm.get('password')?.hasError('minlength')">
+          La contraseña debe tener al menos 6 caracteres
+        </div>
+
+        <!-- Confirmar Password -->
+        <ion-item fill="outline" class="form-item">
+          <ion-label position="floating">Confirmar Contraseña *</ion-label>
+          <ion-input
+            [type]="showPassword ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            placeholder="Repita la contraseña">
+          </ion-input>
+        </ion-item>
+        <div class="error-message" 
+             *ngIf="usuarioForm.touched && usuarioForm.hasError('passwordsNoCoinciden')">
+          Las contraseñas no coinciden
+        </div>
+
+        <!-- Rol -->
+        <ion-item fill="outline" class="form-item">
+          <ion-label position="floating">Rol *</ion-label>
+          <ion-select formControlName="rol" placeholder="Seleccione un rol">
+            <ion-select-option *ngFor="let rol of roles" [value]="rol">
+              {{ rol }}
+            </ion-select-option>
+          </ion-select>
+        </ion-item>
+
+        <!-- Botones -->
+        <div class="button-container">
+          <ion-button 
+            type="submit" 
+            expand="block" 
+            [disabled]="usuarioForm.invalid || isLoading"
+            color="primary">
+            <ion-icon name="save-outline" slot="start"></ion-icon>
+            <ion-spinner name="crescent" *ngIf="isLoading"></ion-spinner>
+            <span *ngIf="!isLoading">Guardar Usuario</span>
+          </ion-button>
+
+          <ion-button 
+            expand="block" 
+            fill="outline" 
+            color="medium"
+            (click)="limpiarFormulario()"
+            [disabled]="isLoading">
+            <ion-icon name="close-circle-outline" slot="start"></ion-icon>
+            Limpiar
+          </ion-button>
+
+          <ion-button 
+            expand="block" 
+            fill="clear" 
+            color="danger"
+            (click)="cancelar()"
+            [disabled]="isLoading">
+            Cancelar
+          </ion-button>
+        </div>
+
+      </form>
+    </ion-card-content>
+  </ion-card>
+</ion-content>

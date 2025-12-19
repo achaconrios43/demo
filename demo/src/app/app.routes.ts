@@ -121,5 +121,56 @@ export const routes: Routes = [
   {
     path: 'testgeo',
     loadComponent: () => import('./pages/testgeo/testgeo.page').then( m => m.TestgeoPage)
+  },
+
+  /**
+   * Ruta base para módulo de gestión de usuarios
+   * @route /usuarios
+   * @description Agrupa todas las rutas relacionadas con CRUD de usuarios
+   */
+  {
+    path: 'usuarios',
+    children: [
+      /**
+       * Ruta para listar usuarios
+       * @route /usuarios/listar
+       * @component ListarUsuariosPage
+       * @description Lista todos los usuarios con opciones de búsqueda y filtrado
+       */
+      {
+        path: 'listar',
+        loadComponent: () => import('./pages/usuarios/listar-usuarios/listar-usuarios.page').then(m => m.ListarUsuariosPage)
+      },
+      /**
+       * Ruta para agregar nuevo usuario
+       * @route /usuarios/agregar
+       * @component AgregarUsuarioPage
+       * @description Formulario para crear nuevos usuarios del sistema
+       */
+      {
+        path: 'agregar',
+        loadComponent: () => import('./pages/usuarios/agregar-usuario/agregar-usuario.page').then(m => m.AgregarUsuarioPage)
+      },
+      /**
+       * Ruta para editar usuario existente
+       * @route /usuarios/editar/:id
+       * @param {string} id - ID del usuario a editar
+       * @component EditarUsuarioPage
+       * @description Formulario de edición para modificar datos de usuarios existentes
+       */
+      {
+        path: 'editar/:id',
+        loadComponent: () => import('./pages/usuarios/editar-usuario/editar-usuario.page').then(m => m.EditarUsuarioPage)
+      },
+      /**
+       * Redirección por defecto para /usuarios
+       * @redirectTo usuarios/listar
+       */
+      {
+        path: '',
+        redirectTo: 'listar',
+        pathMatch: 'full'
+      }
+    ]
   }
 ];

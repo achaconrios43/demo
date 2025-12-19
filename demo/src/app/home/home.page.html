@@ -168,6 +168,22 @@
             </ion-card>
           </ion-col>
           
+          <!-- Gestión de Usuarios -->
+          <ion-col size="6" size-md="3">
+            <ion-card class="nav-card" (click)="navigateTo('usuarios/listar')">
+              <ion-card-content>
+                <div class="nav-content">
+                  <ion-icon name="people-outline" class="nav-icon"></ion-icon>
+                  <div class="nav-text">
+                    <h3>Usuarios</h3>
+                    <p>Gestión CRUD</p>
+                  </div>
+                  <ion-icon name="chevron-forward-outline" class="nav-arrow"></ion-icon>
+                </div>
+              </ion-card-content>
+            </ion-card>
+          </ion-col>
+          
            <!-- tomar o cargar fotografia -->
           <ion-col size="6" size-md="3">
             <ion-card class="nav-card" (click)="navigateTo('testcamara')">

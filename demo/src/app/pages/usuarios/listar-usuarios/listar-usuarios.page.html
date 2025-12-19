@@ -1,0 +1,129 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+    <ion-title>
+      <ion-icon name="people-outline"></ion-icon>
+      Usuarios
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="agregarUsuario()">
+        <ion-icon name="add-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <!-- Barra de búsqueda -->
+  <ion-toolbar>
+    <ion-searchbar
+      [(ngModel)]="searchTerm"
+      (ionInput)="buscarUsuarios($event)"
+      placeholder="Buscar por nombre, email, RUT o rol"
+      [debounce]="300">
+    </ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <!-- Refresher -->
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content
+      pullingIcon="chevron-down-circle-outline"
+      pullingText="Desliza para actualizar"
+      refreshingSpinner="circles"
+      refreshingText="Actualizando...">
+    </ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Loading spinner -->
+  <div class="loading-container" *ngIf="isLoading">
+    <ion-spinner name="crescent"></ion-spinner>
+    <p>Cargando usuarios...</p>
+  </div>
+
+  <!-- Lista de usuarios -->
+  <div *ngIf="!isLoading">
+    <!-- Sin resultados -->
+    <div class="empty-state" *ngIf="usuariosFiltrados.length === 0">
+      <ion-icon name="people-outline" class="empty-icon"></ion-icon>
+      <h2>No hay usuarios</h2>
+      <p *ngIf="searchTerm">No se encontraron usuarios que coincidan con "{{ searchTerm }}"</p>
+      <p *ngIf="!searchTerm">Aún no hay usuarios registrados</p>
+      <ion-button (click)="agregarUsuario()" *ngIf="!searchTerm">
+        <ion-icon name="add-outline" slot="start"></ion-icon>
+        Agregar Usuario
+      </ion-button>
+    </div>
+
+    <!-- Cards de usuarios -->
+    <div class="usuarios-grid" *ngIf="usuariosFiltrados.length > 0">
+      <ion-card *ngFor="let usuario of usuariosFiltrados" class="usuario-card" (click)="verDetalles(usuario)">
+        <ion-card-header>
+          <div class="card-header-content">
+            <div class="usuario-info">
+              <ion-icon name="person-outline" class="usuario-icon"></ion-icon>
+              <div>
+                <ion-card-title>{{ usuario.nombre }} {{ usuario.apellido }}</ion-card-title>
+                <p class="usuario-rut">{{ usuario.rut }}</p>
+              </div>
+            </div>
+            <ion-badge [color]="getRolColor(usuario.rol)">{{ usuario.rol }}</ion-badge>
+          </div>
+        </ion-card-header>
+
+        <ion-card-content>
+          <ion-list lines="none">
+            <ion-item>
+              <ion-label>
+                <p class="item-label">Email:</p>
+                <h3>{{ usuario.email }}</h3>
+              </ion-label>
+            </ion-item>
+
+            <ion-item *ngIf="usuario.creatAt">
+              <ion-label>
+                <p class="item-label">Fecha de creación:</p>
+                <h3>{{ usuario.creatAt | date: 'dd/MM/yyyy HH:mm' }}</h3>
+              </ion-label>
+            </ion-item>
+          </ion-list>
+
+          <!-- Botones de acción -->
+          <div class="action-buttons">
+            <ion-button 
+              fill="outline" 
+              size="small" 
+              color="primary"
+              (click)="editarUsuario(usuario, $event)">
+              <ion-icon name="create-outline" slot="start"></ion-icon>
+              Editar
+            </ion-button>
+
+            <ion-button 
+              fill="outline" 
+              size="small" 
+              color="danger"
+              (click)="eliminarUsuario(usuario, $event)">
+              <ion-icon name="trash-outline" slot="start"></ion-icon>
+              Eliminar
+            </ion-button>
+          </div>
+        </ion-card-content>
+      </ion-card>
+    </div>
+
+    <!-- Resumen -->
+    <div class="summary" *ngIf="usuarios.length > 0">
+      <p>Total de usuarios: <strong>{{ usuariosFiltrados.length }}</strong></p>
+      <p *ngIf="searchTerm">Mostrando resultados para: <strong>"{{ searchTerm }}"</strong></p>
+    </div>
+  </div>
+
+  <!-- FAB Button -->
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button color="primary" (click)="agregarUsuario()">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

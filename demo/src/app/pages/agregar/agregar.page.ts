@@ -65,6 +65,9 @@ interface FormularioIngresoTecnico {
   horaInicio: string; // TIME
   fechaTermino?: string;
   horaTermino?: string;
+  // Campos requeridos por backend
+  fechaFinFicticia: string; // DATE (requerido)
+  horaFinFicticia: string; // TIME (requerido)
   
   // Datos del técnico
   nombreTecnico: string;
@@ -263,6 +266,9 @@ export class AgregarPage implements OnInit {
       horaInicio: [horaActual, [Validators.required]],
       fechaTermino: [''],
       horaTermino: [''],
+      // Campos requeridos por backend
+      fechaFinFicticia: [fechaActual, [Validators.required]],
+      horaFinFicticia: ['23:59', [Validators.required]],
       
       // Datos del técnico
       nombreTecnico: ['', [Validators.required, Validators.minLength(3)]],
@@ -308,34 +314,71 @@ export class AgregarPage implements OnInit {
         const formData = this.ingresoForm.value as FormularioIngresoTecnico;
         
         // Crear el objeto que coincide con la tabla ingresoap de MySQL
+        // Enviar en AMBOS formatos (snake_case y camelCase) para compatibilidad
         const registroAPI = {
+          // Campos básicos (ambos formatos)
           turno: formData.turno,
           nombre_usuario: formData.nombreUsuario,
+          nombreUsuario: formData.nombreUsuario,
           fecha_inicio: formData.fechaInicio,
-          hora_inicio: formData.horaInicio,
-          fecha_termino: formData.fechaTermino || null,
-          hora_termino: formData.horaTermino || null,
+          fechaInicio: formData.fechaInicio,
+          hora_inicio: formData.horaInicio + ':00',
+          horaInicio: formData.horaInicio + ':00',
+          fecha_fin_ficticia: formData.fechaFinFicticia,
+          fechaFinFicticia: formData.fechaFinFicticia,
+          hora_fin_ficticia: formData.horaFinFicticia + ':00',
+          horaFinFicticia: formData.horaFinFicticia + ':00',
+          
+          // Datos del técnico (ambos formatos)
           nombre_tecnico: formData.nombreTecnico,
+          nombreTecnico: formData.nombreTecnico,
           rut_tecnico: formData.rutTecnico,
+          rutTecnico: formData.rutTecnico,
           empresa_demandante: formData.empresaDemandante,
+          empresaDemandante: formData.empresaDemandante,
           empresa_contratista: formData.empresaContratista,
+          empresaContratista: formData.empresaContratista,
           cargo_tecnico: formData.cargoTecnico,
+          cargoTecnico: formData.cargoTecnico,
+          
+          // Ubicación (ambos formatos)
           sitio_ingreso: formData.sitioIngreso,
+          sitioIngreso: formData.sitioIngreso,
           sala_remedy: formData.salaRemedy,
+          salaRemedy: formData.salaRemedy,
+          sala_ingresa: formData.salaIngresa,
+          salaIngresa: formData.salaIngresa,
+          rack_ingresa: formData.rackIngresa || null,
+          rackIngresa: formData.rackIngresa || null,
+          
+          // Ticket (ambos formatos)
           tipo_ticket: formData.tipoTicket,
+          tipoTicket: formData.tipoTicket,
           numero_ticket: formData.numeroTicket,
+          numeroTicket: formData.numeroTicket,
+          
+          // Autorización (ambos formatos)
           aprobador: formData.aprobador,
           escolta: formData.escolta,
+          
+          // Actividad (ambos formatos)
           motivo_ingreso: formData.motivoIngreso,
+          motivoIngreso: formData.motivoIngreso,
           guia_despacho: formData.guiaDespacho || null,
-          sala_ingresa: formData.salaIngresa,
-          rack_ingresa: formData.rackIngresa || null,
+          guiaDespacho: formData.guiaDespacho || null,
           actividad_remedy: formData.actividadRemedy,
+          actividadRemedy: formData.actividadRemedy,
+          
           activo: true,
-          // ✅ INTEGRACIÓN DE PERIFÉRICOS
+          
+          // Periféricos (ambos formatos)
           foto_tecnico: this.fotoTecnico || null,
-          coordenadas_gps: this.coordenadasGPS ? JSON.stringify(this.coordenadasGPS) : null
+          fotoTecnico: this.fotoTecnico || null,
+          coordenadas_gps: this.coordenadasGPS ? JSON.stringify(this.coordenadasGPS) : null,
+          coordenadasGps: this.coordenadasGPS ? JSON.stringify(this.coordenadasGPS) : null
         };
+
+        console.log('📤 Enviando al backend:', JSON.stringify(registroAPI, null, 2));
 
         // Guardar usando el servicio (que enviará al endpoint /api/ingresos)
         this.dataCenterService.registrarIngresoAPI(registroAPI).subscribe({
@@ -362,10 +405,18 @@ export class AgregarPage implements OnInit {
               mensaje = '🔒 El backend requiere autenticación. Debes hacer login primero.';
             } else if (error.status === 404) {
               mensaje = '❌ El endpoint /api/ingresos no existe en el backend';
+            } else if (error.status === 500) {
+              mensaje = `❌ Error en el servidor: ${error.error?.message || error.message || 'Error interno'}`;
+              console.error('📋 Detalles del error 500:', JSON.stringify(error.error, null, 2));
+            } else if (error.status === 400) {
+              mensaje = `❌ Datos incorrectos: ${error.error?.message || error.message || 'Verifique los campos'}`;
+              console.error('📋 Detalles del error 400:', JSON.stringify(error.error, null, 2));
             } else if (error.status === 0) {
               mensaje = '🌐 No se puede conectar con el servidor. Verifique que el backend esté corriendo.';
             } else if (error.error && typeof error.error === 'string' && error.error.includes('<!DOCTYPE')) {
               mensaje = '⚠️ El servidor devolvió HTML en lugar de JSON. Probablemente requiere login.';
+            } else {
+              mensaje = `Error: ${error.status || 'desconocido'} - ${error.message || 'Sin detalles'}`;
             }
             
             const toast = await this.toastController.create({
